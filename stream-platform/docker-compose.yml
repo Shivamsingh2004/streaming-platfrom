@@ -1,0 +1,138 @@
+# =============================================================================
+# StreamFlow – Docker Compose
+# =============================================================================
+#
+# Services:
+#   postgres       – PostgreSQL 16 database
+#   redis          – Redis 7 cache + pub/sub
+#   backend        – Node.js Express API (port 4000)
+#   stream-server  – Nginx RTMP ingest + HLS delivery (ports 1935, 8080)
+#   frontend       – Next.js application (port 3000)
+#
+# Usage:
+#   docker compose up --build
+#   docker compose down -v   (remove volumes too)
+# =============================================================================
+
+version: '3.9'
+
+networks:
+  stream-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+  hls-data:
+
+services:
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: stream-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: streamuser
+      POSTGRES_PASSWORD: streampass
+      POSTGRES_DB: streamdb
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks:
+      - stream-net
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U streamuser -d streamdb']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: stream-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '256mb', '--maxmemory-policy', 'allkeys-lru']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    networks:
+      - stream-net
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend API ──────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../docker/Dockerfile.backend
+    container_name: stream-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://streamuser:streampass@postgres:5432/streamdb
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change_this_in_production_please}
+      JWT_EXPIRES_IN: 7d
+      HLS_BASE_URL: http://stream-server:8080/hls
+      RTMP_SERVER_URL: rtmp://stream-server:1935/live
+      ALLOWED_ORIGINS: http://localhost:3000,http://frontend:3000
+      RATE_LIMIT_WINDOW_MS: 900000
+      RATE_LIMIT_MAX: 100
+    ports:
+      - '4000:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - stream-net
+
+  # ── Streaming Server (Nginx RTMP) ────────────────────────────────────────────
+  stream-server:
+    build:
+      context: .
+      dockerfile: ./docker/Dockerfile.stream-server
+    container_name: stream-nginx-rtmp
+    restart: unless-stopped
+    ports:
+      - '1935:1935'    # RTMP ingest
+      - '8080:8080'    # HLS playback
+    volumes:
+      - hls-data:/tmp/hls
+    environment:
+      RTMP_URL: rtmp://localhost:1935/live
+      HLS_DIR: /tmp/hls
+    networks:
+      - stream-net
+    depends_on:
+      - backend
+
+  # ── Frontend ─────────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Dockerfile.frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api
+        NEXT_PUBLIC_SOCKET_URL: http://localhost:4000
+        NEXT_PUBLIC_HLS_BASE_URL: http://localhost:8080/hls
+        NEXT_PUBLIC_RTMP_URL: rtmp://localhost:1935/live
+    container_name: stream-frontend
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+    depends_on:
+      - backend
+      - stream-server
+    networks:
+      - stream-net

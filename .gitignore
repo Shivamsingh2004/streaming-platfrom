@@ -1,0 +1,25 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-error.log
+
+# Next.js build output
+stream-platform/frontend/.next/
+stream-platform/frontend/out/
+
+# Environment files (contain secrets)
+.env
+.env.local
+stream-platform/**/.env
+stream-platform/**/.env.local
+
+# Logs
+logs/
+*.log
+
+# HLS segments (runtime data)
+/tmp/hls/
+
+# OS
+.DS_Store
+Thumbs.db
