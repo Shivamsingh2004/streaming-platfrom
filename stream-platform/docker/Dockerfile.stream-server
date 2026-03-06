@@ -1,0 +1,21 @@
+# ── Stream server: Nginx with RTMP module + FFmpeg ─────────────────────────────
+FROM tiangolo/nginx-rtmp AS stream-server
+
+# Install FFmpeg for transcoding
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ffmpeg && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy custom nginx configuration
+COPY stream-server/nginx.conf /etc/nginx/nginx.conf
+
+# Copy transcoding helper script
+COPY stream-server/transcode.sh /usr/local/bin/transcode.sh
+RUN chmod +x /usr/local/bin/transcode.sh
+
+# Create HLS segment storage directory
+RUN mkdir -p /tmp/hls && chmod 777 /tmp/hls
+
+EXPOSE 1935 8080
+
+CMD ["nginx", "-g", "daemon off;"]
