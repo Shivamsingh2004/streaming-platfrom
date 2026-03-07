@@ -154,7 +154,7 @@ export default function Dashboard() {
                         </div>
                       )}
                       <div className="mt-2 text-sm text-gray-400">
-                        <p>RTMP URL: <code className="text-green-400">rtmp://localhost/live</code></p>
+                        <p>RTMP URL: <code className="text-green-400">{process.env.NEXT_PUBLIC_RTMP_URL || 'rtmp://localhost/live'}</code></p>
                       </div>
                     </div>
                     <div className="flex gap-2">
