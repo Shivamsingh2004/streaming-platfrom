@@ -1,461 +1,120 @@
-# StreamSphere 🚀
+# StreamSphere 🎥
 
-### Real-Time Video Streaming Platform
+A production-ready real-time video streaming platform (Twitch/YouTube Live-like) built with modern web technologies.
 
-StreamSphere is a **scalable real-time video streaming platform** designed for creators and viewers to broadcast and watch live content with minimal latency.
-It combines modern web technologies, streaming protocols, and distributed system design to deliver **high-performance live streaming with chat and analytics**.
+## Features
 
-This project demonstrates **full-stack engineering, real-time communication, distributed streaming infrastructure, and DevOps deployment**, making it a strong portfolio project for backend, full-stack, and system design roles.
+- 🔴 **Live RTMP Streaming** — Broadcast with OBS, Streamlabs, or any RTMP encoder
+- 📺 **HLS Playback** — Adaptive bitrate streaming (480p/720p/1080p) in browser
+- 💬 **Real-time Chat** — Socket.io powered live chat with viewer counts
+- 🔐 **Authentication** — JWT-based registration and login
+- 📊 **Stream Dashboard** — Manage streams, get stream keys, start/stop live sessions
+- 🐳 **Fully Dockerized** — One-command deployment with Docker Compose
 
----
+## Tech Stack
 
-# ✨ Features
+| Layer       | Technology                                      |
+|-------------|-------------------------------------------------|
+| Frontend    | Next.js 13, React 18, TypeScript, TailwindCSS   |
+| Video       | Video.js (HLS playback)                         |
+| Realtime    | Socket.io (WebSocket + fallback)                |
+| Backend     | Node.js, Express, TypeScript                    |
+| Database    | PostgreSQL 15                                   |
+| Cache       | Redis 7                                         |
+| Streaming   | Nginx RTMP module                               |
+| Transcoding | FFmpeg (multi-quality ABR)                      |
+| Container   | Docker + Docker Compose                         |
 
-## Live Streaming
+## Quick Start
 
-* Broadcast live video using RTMP ingest
-* Real-time video delivery using HLS
-* Adaptive bitrate streaming
-* Low latency playback
+### Prerequisites
+- Docker & Docker Compose installed
 
-## Live Chat
-
-* Real-time chat using WebSockets
-* Redis pub/sub architecture
-* Scalable messaging system
-* Moderation support
-
-## Creator Dashboard
-
-* Start and stop streams
-* Manage stream title and category
-* View stream analytics
-* Monitor viewer count
-
-## Viewer Experience
-
-* Watch live streams instantly
-* Follow streamers
-* Browse trending streams
-* Responsive UI
-
-## Authentication
-
-* Secure JWT authentication
-* User login and registration
-* Protected creator routes
-
----
-
-# 🏗 System Architecture
-
-The streaming pipeline follows a standard distributed streaming architecture:
-
-```
-Streamer (OBS)
-      │
-      ▼
-RTMP Ingest Server (NGINX)
-      │
-      ▼
-Transcoding (FFmpeg)
-      │
-      ▼
-HLS Segments
-      │
-      ▼
-CDN / HTTP Server
-      │
-      ▼
-Video Player (Frontend)
+### 1. Clone and configure
+```bash
+git clone <repo>
+cd streaming-platform
+cp .env.example .env
+# Edit .env and set a secure JWT_SECRET
 ```
 
-### Flow Explanation
-
-1. **Streamer broadcasts video** using OBS Studio.
-2. The stream is sent to an **RTMP ingest server**.
-3. The server uses **FFmpeg** to transcode the stream.
-4. Video is converted into **HLS segments**.
-5. Segments are delivered via HTTP/CDN.
-6. The frontend player streams the content in real time.
-
----
-
-# 🧠 Tech Stack
-
-## Frontend
-
-* Next.js
-* React
-* Tailwind CSS
-* Video.js
-* Socket.io Client
-
-## Backend
-
-* Node.js
-* Express / NestJS
-* WebSockets
-* JWT Authentication
-
-## Streaming Infrastructure
-
-* NGINX RTMP Module
-* FFmpeg
-* HLS Protocol
-
-## Database
-
-* PostgreSQL (persistent data)
-* Redis (cache and pub/sub)
-
-## Storage
-
-* AWS S3 (recorded streams and thumbnails)
-
-## DevOps
-
-* Docker
-* Docker Compose
-* Environment configuration
-
----
-
-# 📂 Project Structure
-
-```
-streamsphere
-│
-├── frontend
-│   ├── components
-│   ├── pages
-│   ├── services
-│   └── styles
-│
-├── backend
-│   ├── controllers
-│   ├── routes
-│   ├── services
-│   ├── websocket
-│   └── middleware
-│
-├── stream-server
-│   └── nginx.conf
-│
-├── database
-│   └── schema.sql
-│
-├── docker
-│   ├── backend.Dockerfile
-│   ├── frontend.Dockerfile
-│   └── nginx.Dockerfile
-│
-├── docker-compose.yml
-└── README.md
+### 2. Start all services
+```bash
+docker-compose up --build
 ```
 
----
+### 3. Access the platform
+| Service   | URL                         |
+|-----------|-----------------------------|
+| Frontend  | http://localhost:3000       |
+| Backend   | http://localhost:4000       |
+| HLS       | http://localhost:8080/hls   |
+| RTMP      | rtmp://localhost:1935/live  |
 
-# 🗄 Database Schema
+### 4. Start streaming
+1. Register at http://localhost:3000/register
+2. Go to Dashboard → Create a stream
+3. Copy your **Stream Key**
+4. In OBS: Settings → Stream → Custom RTMP
+   - Server: `rtmp://localhost/live`
+   - Stream Key: `<your-stream-key>`
+5. Start streaming in OBS
+6. Click **Start** in your dashboard
+7. Share the stream URL with viewers
 
-## Users
+## Development
 
-| Field      | Type      |
-| ---------- | --------- |
-| id         | UUID      |
-| username   | varchar   |
-| email      | varchar   |
-| password   | varchar   |
-| created_at | timestamp |
-
-## Streams
-
-| Field      | Type    |
-| ---------- | ------- |
-| id         | UUID    |
-| user_id    | UUID    |
-| title      | varchar |
-| stream_key | varchar |
-| is_live    | boolean |
-
-## ChatMessages
-
-| Field      | Type      |
-| ---------- | --------- |
-| id         | UUID      |
-| stream_id  | UUID      |
-| user_id    | UUID      |
-| message    | text      |
-| created_at | timestamp |
-
----
-
-# 🔐 Authentication
-
-Authentication uses **JWT tokens**.
-
-### Endpoints
-
-```
-POST /api/auth/register
-POST /api/auth/login
-GET  /api/auth/profile
-```
-
-### Token Flow
-
-1. User logs in
-2. Server generates JWT
-3. Client stores token
-4. Token sent in Authorization header
-5. Backend verifies token
-
----
-
-# 🎥 Streaming Setup
-
-### RTMP Ingest URL
-
-```
-rtmp://localhost/live
-```
-
-### Stream Key
-
-Each user receives a unique stream key.
-
-Example:
-
-```
-rtmp://localhost/live/stream_key
-```
-
----
-
-# ⚙ NGINX RTMP Configuration
-
-Example configuration:
-
-```
-rtmp {
-    server {
-        listen 1935;
-        chunk_size 4096;
-
-        application live {
-            live on;
-            record off;
-        }
-    }
-}
-```
-
-This server receives the RTMP stream and forwards it for transcoding.
-
----
-
-# 🔄 Video Transcoding
-
-FFmpeg converts RTMP streams to HLS.
-
-Example command:
-
-```
-ffmpeg -i rtmp://localhost/live/stream_key \
--c:v libx264 \
--c:a aac \
--f hls \
--hls_time 4 \
--hls_list_size 5 \
-stream.m3u8
-```
-
-Output files:
-
-```
-stream.m3u8
-segment_001.ts
-segment_002.ts
-segment_003.ts
-```
-
----
-
-# 💬 Real-Time Chat
-
-Chat is implemented using **WebSockets**.
-
-Architecture:
-
-```
-Client
-   │
-   ▼
-Socket.io Server
-   │
-   ▼
-Redis Pub/Sub
-   │
-   ▼
-Other Servers
-```
-
-Benefits:
-
-* Real-time communication
-* Horizontal scalability
-* Low latency messaging
-
----
-
-# 🖥 Video Player
-
-The frontend uses **Video.js** for playback.
-
-Example usage:
-
-```
-<video
-  id="player"
-  class="video-js"
-  controls
-  autoplay
->
-  <source src="/streams/stream.m3u8" type="application/x-mpegURL">
-</video>
-```
-
----
-
-# 🐳 Docker Setup
-
-Run the full stack using Docker.
-
-### Build containers
-
-```
-docker-compose build
-```
-
-### Start services
-
-```
-docker-compose up
-```
-
-Services started:
-
-* frontend
-* backend
-* nginx-rtmp
-* postgres
-* redis
-
----
-
-# 🚀 Running the Project
-
-### 1. Clone repository
-
-```
-git clone https://github.com/username/streamsphere.git
-```
-
-### 2. Install dependencies
-
-```
+### Backend
+```bash
+cd backend
+cp .env.example .env
 npm install
+npm run dev   # ts-node-dev with hot reload
 ```
 
-### 3. Start services
-
-```
-docker-compose up
-```
-
-### 4. Start frontend
-
-```
-npm run dev
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev   # Next.js dev server
 ```
 
----
+## Architecture
 
-# 📈 Scalability
+See [docs/architecture.md](docs/architecture.md) for the full architecture document covering:
+- Streaming pipeline (RTMP → FFmpeg → HLS)
+- API design & endpoints
+- Database schema
+- Real-time chat design
+- Scalability plan (10 → 1M viewers)
+- Security practices
 
-The platform can scale using:
-
-* Load balancers
-* CDN distribution
-* Horizontal server scaling
-* Redis cluster
-* Kubernetes orchestration
-
-Large-scale architecture includes:
+## Project Structure
 
 ```
-Load Balancer
-     │
-     ▼
-Streaming Servers
-     │
-     ▼
-Transcoding Workers
-     │
-     ▼
-CDN Edge Nodes
+├── backend/          # Express API + Socket.io server
+├── frontend/         # Next.js React application
+├── stream-server/    # Nginx RTMP configuration
+├── transcoder/       # FFmpeg transcoding script
+├── database/         # SQL migrations
+├── docker/           # Dockerfiles
+├── docs/             # Architecture documentation
+└── docker-compose.yml
 ```
 
----
+## Environment Variables
 
-# 🛡 Security
+Copy `.env.example` to `.env` and configure:
 
-Security measures include:
+| Variable              | Description                     | Default                    |
+|-----------------------|---------------------------------|----------------------------|
+| `JWT_SECRET`          | JWT signing secret (change!)    | `changeme...`              |
+| `DB_PASSWORD`         | PostgreSQL password             | `password`                 |
+| `REDIS_PASSWORD`      | Redis password (optional)       | (empty)                    |
+| `FRONTEND_URL`        | Frontend origin for CORS        | `http://localhost:3000`    |
+| `NEXT_PUBLIC_API_URL` | Backend API URL                 | `http://localhost:4000`    |
+| `NEXT_PUBLIC_HLS_URL` | Nginx HLS base URL              | `http://localhost:8080/hls`|
 
-* Stream key protection
-* JWT authentication
-* Rate limiting
-* Input validation
-* Chat moderation
+## License
 
----
-
-# 🧪 Future Improvements
-
-* AI-based chat moderation
-* Stream recommendation system
-* Multi-region deployment
-* Mobile applications
-* Recording highlights
-* Stream monetization
-
----
-
-# 📚 Learning Outcomes
-
-This project demonstrates:
-
-* Distributed system design
-* Video streaming infrastructure
-* Real-time WebSocket systems
-* Backend API architecture
-* DevOps containerization
-
----
-
-# 📄 License
-
-MIT License
-
----
-
-# 👨‍💻 Author
-
-**Shivam Singh**
-
-Frontend Developer
-React • Next.js • TypeScript • System Design
-
----
-
-⭐ If you found this project helpful, consider giving it a star.
+MIT
